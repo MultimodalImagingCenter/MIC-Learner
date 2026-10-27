@@ -1,8 +1,10 @@
 package fr.curie.miclearner.model;
 
 import ij.IJ;
+import ij.Prefs;
 import ij.gui.GenericDialog;
 import javax.swing.*;
+import java.awt.event.ActionListener;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
@@ -37,6 +39,20 @@ public class DownloadDialog {
 
             gd.addCheckbox(label, false);
         }
+
+        String title = "Instructions to download SAM3 model";
+        String message = "The SAM3 checkpoints are available on the SAM3 HuggingFace repository (huggingface.co/facebook/sam3).\n" +
+                "To download them, you need to:\n" +
+                "   1/ Create a Hugging Face account.\n" +
+                "   2/ Inside Meta's SAM3 HuggingFace repository, open the \"Files and versions\" tab.\n" +
+                "   3/ Request access. " +
+                "The authorization process usually takes no more than one hour.\n" +
+                "   4/ Once your access request is approved, you can download the checkpoint file: \"sam3.pt\".\n" +
+                "   5/ If it does not exist, create a \"models\" folder inside the ImageJ/Fiji directory. " +
+                "Copy the model file inside it.\n";
+        gd.addButton("SAM3 model", e -> {
+            JOptionPane.showMessageDialog(gd, message, title, JOptionPane.INFORMATION_MESSAGE);
+        });
 
         gd.showDialog();
 
