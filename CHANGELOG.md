@@ -2,6 +2,14 @@
 ## [Unreleased]
 ### Added
 - Instructions to download SAM3 model.
+- `MicLearner_Plugin`: new ImageJ entry point that opens the main window; only one window can be open at a time.
+
+### Changed
+- main window is now a Swing `JFrame` instead of an AWT `PlugInFrame`
+- language menu uses radio buttons
+
+### Fixed
+- language preference was saved twice when changing language
 
 ## [1.1.0] - 2026-05-15
 ### Added
