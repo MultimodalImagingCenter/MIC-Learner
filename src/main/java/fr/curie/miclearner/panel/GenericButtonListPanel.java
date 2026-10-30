@@ -9,6 +9,7 @@ import java.awt.*;
 import java.util.List;
 import java.util.function.BiConsumer;
 import fr.curie.miclearner.MainApplication_Frame;
+import fr.curie.miclearner.UiScale;
 import fr.curie.miclearner.structure.StructureManager;
 
 
@@ -105,13 +106,15 @@ public class GenericButtonListPanel extends JPanel {
                 String buttonText = uiStructure.getString(buttonPropertyKey + "." + trimmedId + ".name", "Unnamed (" + trimmedId + ")");
                 String htmlText = "<html><center>" + buttonText + "</center></html>";
                 JButton button = new JButton(htmlText);
-                button.setMargin(new Insets(10, 15, 10, 15));
+                int vMargin = UiScale.scaled(10), hMargin = UiScale.scaled(15);
+                button.setMargin(new Insets(vMargin, hMargin, vMargin, hMargin));
                 button.setActionCommand(trimmedId);
                 button.addActionListener(e -> {
                     if (buttonActionHandler != null) buttonActionHandler.accept(e.getActionCommand(), buttonText);
                 });
 
-                buttonsPanel.add(button, "w 40:100:160, growx, growy, align center, gapy 5");
+                buttonsPanel.add(button, "w " + UiScale.scaled(40) + ":" + UiScale.scaled(100) + ":" + UiScale.scaled(160)
+                        + ", growx, growy, align center, gapy " + UiScale.scaled(5));
             }
         }
         buttonsPanel.revalidate();

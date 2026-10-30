@@ -1,5 +1,6 @@
 package fr.curie.miclearner.panel;
 
+import fr.curie.miclearner.UiScale;
 import fr.curie.miclearner.structure.DisplayItem;
 import fr.curie.miclearner.structure.StructureManager;
 import net.miginfocom.swing.MigLayout;
@@ -45,13 +46,15 @@ public class DescriptionPanel extends JPanel {
 
         // title
         titleLabel = new JLabel();
-        titleLabel.setFont(new Font(Font.SANS_SERIF, Font.ITALIC, 16));
+        titleLabel.setFont(UiScale.font(Font.SANS_SERIF, Font.ITALIC, 16));
         this.add(titleLabel, "align center, gapbottom 10");
 
         // description area
         descriptionArea = new JEditorPane();
         descriptionArea.setContentType("text/html");
         descriptionArea.setEditable(false);
+        // render the HTML with the component font -> so that it follows the UI scale
+        descriptionArea.putClientProperty(JEditorPane.HONOR_DISPLAY_PROPERTIES, Boolean.TRUE);
 
         // listener for the hyperlinks
         descriptionArea.addHyperlinkListener(e -> {
@@ -95,7 +98,7 @@ public class DescriptionPanel extends JPanel {
      */
     public void updateContent(String title, String htmlContent, ActionListener selectAction) {
         titleLabel.setText(title);
-        titleLabel.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 18));
+        titleLabel.setFont(UiScale.font(Font.SANS_SERIF, Font.BOLD, 18));
         descriptionArea.setText(htmlContent);
         descriptionArea.setCaretPosition(0); // Scroll to the top
 
@@ -120,7 +123,7 @@ public class DescriptionPanel extends JPanel {
      */
     public void updateContentList(String title, String htmlContent, ActionListener selectAction, List<DisplayItem> exampleItemsList) {
         titleLabel.setText(title);
-        titleLabel.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 18));
+        titleLabel.setFont(UiScale.font(Font.SANS_SERIF, Font.BOLD, 18));
         descriptionArea.setText(htmlContent);
         descriptionArea.setCaretPosition(0); // Scroll to the top
 
@@ -146,7 +149,7 @@ public class DescriptionPanel extends JPanel {
      */
     public void updateContentDisabled(String title, String htmlContent) {
         titleLabel.setText(title);
-        titleLabel.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 18));
+        titleLabel.setFont(UiScale.font(Font.SANS_SERIF, Font.BOLD, 18));
         descriptionArea.setText(htmlContent);
         descriptionArea.setCaretPosition(0);
 
@@ -179,7 +182,7 @@ public class DescriptionPanel extends JPanel {
     public void reset() {
         // TODO : make those texts linked to bundle
         titleLabel.setText("Choose an item to see details : ");
-        titleLabel.setFont(new Font(Font.SANS_SERIF, Font.ITALIC, 14));
+        titleLabel.setFont(UiScale.font(Font.SANS_SERIF, Font.ITALIC, 14));
         descriptionArea.setText("<html>\n" +
                 "  <head>\n" +
                 "  </head>\n" +

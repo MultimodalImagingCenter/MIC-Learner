@@ -4,6 +4,7 @@ import ij.WindowManager;
 import ij.plugin.PlugIn;
 
 import javax.swing.*;
+import java.awt.*;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
 
@@ -26,17 +27,37 @@ public class MicLearner_Plugin implements PlugIn {
                 return;
             }
 
-            instance = new MainApplication_Frame();
-            // register the window so it appears in ImageJ's Window menu
-            WindowManager.addWindow(instance);
+            open(null);
+        });
+    }
 
-            instance.addWindowListener(new WindowAdapter() {
-                @Override
-                public void windowClosed(WindowEvent e) {
-                    WindowManager.removeWindow(instance);
-                    instance = null;
-                }
-            });
+    /**
+     * Closes the main window and opens a new one at the same place,
+     *  Must be called from the Swing event thread.
+     */
+    public static void reopen() {
+        Point location = null;
+        if (instance != null) {
+            location = instance.getLocation();
+            instance.dispose();
+        }
+        open(location);
+    }
+
+    private static void open(Point location) {
+        MainApplication_Frame frame = new MainApplication_Frame();
+        if (location != null) frame.setLocation(location);
+        instance = frame;
+        // register the window so it appears in ImageJ's Window menu
+        WindowManager.addWindow(frame);
+
+        frame.addWindowListener(new WindowAdapter() {
+            @Override
+            public void windowClosed(WindowEvent e) {
+                WindowManager.removeWindow(frame);
+                // the window may already have been replaced by a new one
+                if (instance == frame) instance = null;
+            }
         });
     }
 }

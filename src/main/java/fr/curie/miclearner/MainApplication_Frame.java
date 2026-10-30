@@ -74,7 +74,10 @@ public class MainApplication_Frame extends JFrame {
         setupContentArea();
 
         this.pack();
-        this.setSize(new Dimension(900, 680));
+        // scale the window size, but keep it within the screen
+        Rectangle screen = GraphicsEnvironment.getLocalGraphicsEnvironment().getMaximumWindowBounds();
+        this.setSize(new Dimension(Math.min(UiScale.scaled(900), screen.width),
+                Math.min(UiScale.scaled(680), screen.height)));
         this.setLocationRelativeTo(null);
         this.setVisible(true);
     }
@@ -91,7 +94,7 @@ public class MainApplication_Frame extends JFrame {
 
         iconLabel = new JLabel("");
         titleLabel = new JLabel(bundle.getString("app.title"));
-        titleLabel.setFont(new Font(titleLabel.getFont().getName(), Font.ITALIC, 16));
+        titleLabel.setFont(UiScale.font(titleLabel.getFont().getName(), Font.ITALIC, 16));
 
         gbc.gridx = 0; gbc.gridy = 0;
         headerPanel.add(iconLabel, gbc);
@@ -106,7 +109,7 @@ public class MainApplication_Frame extends JFrame {
 
         // 4. Setup progressPanel
         progressPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 5, 5));
-        progressPanel.setPreferredSize(new Dimension(10, 40));
+        progressPanel.setPreferredSize(new Dimension(10, UiScale.scaled(40)));
 
         // Assemble
         rootPanel.add(headerPanel, BorderLayout.NORTH);
@@ -182,6 +185,7 @@ public class MainApplication_Frame extends JFrame {
         languageMenu.add(itemFr);
 
         settingsMenu.add(languageMenu);
+        settingsMenu.add(createZoomMenu());
         mainMenuBar.add(settingsMenu);
 
         // --- help menu ---
@@ -190,6 +194,39 @@ public class MainApplication_Frame extends JFrame {
         aboutItem.addActionListener(e -> IJ.showMessage("About Mic Learning", "Version 1.0\n"));
         helpMenu.add(aboutItem);
         mainMenuBar.add(helpMenu);
+    }
+
+    private JMenu createZoomMenu() {
+        JMenu zoomMenu = new JMenu("Zoom");
+        ButtonGroup zoomGroup = new ButtonGroup();
+        int currentPercent = (int) Math.round(UiScale.get() * 100);
+
+        for (int percent : new int[]{50, 75, 100, 125, 150, 200, 300}) {
+            JRadioButtonMenuItem item = new JRadioButtonMenuItem(percent + " %");
+            item.setSelected(percent == currentPercent);
+            item.addActionListener(e -> applyZoom(percent / 100.0));
+            zoomGroup.add(item);
+            zoomMenu.add(item);
+        }
+
+        // custom value, in the allowed range
+        zoomMenu.addSeparator();
+        JMenuItem otherItem = new JMenuItem("Other...");
+        otherItem.addActionListener(e -> {
+            double percent = IJ.getNumber("Zoom level (" + Math.round(UiScale.MIN_UI_SCALE * 100) + " to "
+                    + Math.round(UiScale.MAX_UI_SCALE * 100) + " %):", currentPercent);
+            if (percent != IJ.CANCELED) applyZoom(percent / 100.0);
+        });
+        zoomMenu.add(otherItem);
+
+        return zoomMenu;
+    }
+
+    /** Saves the new scale in the ImageJ preferences and reopens the window to apply it. */
+    private void applyZoom(double scale) {
+        if (scale == UiScale.get()) return;
+        UiScale.set(scale);
+        MicLearner_Plugin.reopen();
     }
 
     private void setupContentArea() {
@@ -224,6 +261,8 @@ public class MainApplication_Frame extends JFrame {
      */
     public void showView(String panelName) {
         if (contentAreaPanel != null && contentAreaPanel.getLayout() instanceof CardLayout) {
+            // scale the components created since the last view was shown
+            UiScale.rescaleFonts(getRootPane());
             CardLayout cl = (CardLayout) (contentAreaPanel.getLayout());
             cl.show(contentAreaPanel, panelName);
 
@@ -263,7 +302,7 @@ public class MainApplication_Frame extends JFrame {
             // Add a ">" separator, but not after the last item
             if (i < navigationHistory.size() - 1) {
                 JLabel separator = new JLabel(" > ");
-                separator.setFont(new Font("SansSerif", Font.BOLD, 12));
+                separator.setFont(UiScale.font("SansSerif", Font.BOLD, 12));
                 progressPanel.add(separator);
             }
         }
