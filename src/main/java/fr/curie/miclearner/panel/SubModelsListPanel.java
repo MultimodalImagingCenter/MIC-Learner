@@ -1,6 +1,7 @@
 package fr.curie.miclearner.panel;
 
 import fr.curie.miclearner.MainApplication_Frame;
+import fr.curie.miclearner.model.ModelCatalog;
 import fr.curie.miclearner.structure.ContentLoader;
 import fr.curie.miclearner.structure.DisplayItem;
 import ij.IJ;
@@ -45,17 +46,11 @@ public class SubModelsListPanel extends ButtonDescriptionListPanel{
                 List<DisplayItem> displayItems = uiStructure.getExampleDisplayItems(exampleIds);
 
                 // define action for the select button
-                // Action reads the selected ID from the description panel's combo box
-                ActionListener comboBoxAction = e -> {
-                    String selectedExampleId = descriptionPanel.getSelectedExampleId();
-                    if (selectedExampleId != null && !selectedExampleId.trim().isEmpty()) {
-                        mainFrame.navigateToRunPage(selectedExampleId, modelName);
-                    } else {
-                        System.err.println("Missing information for the model : " + selectedExampleId);
-                    }
-                };
+                // Action reads the selected ID from the description panel's combo box (and downloads the model if needed)
+                ActionListener comboBoxAction = createExampleSelectAction(modelName);
                 // Use updateContentList to show and populate the combo box.
-                descriptionPanel.updateContentList(title, htmlContent, comboBoxAction, displayItems);
+                descriptionPanel.updateContentList(title, htmlContent, comboBoxAction, displayItems,
+                        ModelCatalog.getInstance()::isInstalled);
 
             } else {
                 // Not runnable or no examples configured.

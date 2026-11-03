@@ -4,13 +4,16 @@
 - Instructions to download SAM3 model.
 - `MicLearner_Plugin`: new ImageJ entry point that opens the main window; only one window can be open at a time.
 - **Settings > Zoom** menu to change the UI scale of the plug-in, saved in the ImageJ preferences.
+- example models can be downloaded from the description page: models not installed are marked in the list, and the select button becomes **Download** (progress dialog with cancel, checksums verified).
 
 ### Changed
 - main window is now a Swing `JFrame` instead of an AWT `PlugInFrame`
 - language menu uses radio buttons
+- the run page only opens for installed example models
 
 ### Fixed
 - language preference was saved twice when changing language
+- an interrupted model download no longer leaves a partial file
 
 ## [1.1.0] - 2026-05-15
 ### Added

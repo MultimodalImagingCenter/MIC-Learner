@@ -40,8 +40,6 @@ build/
 ### Mac OS ###
 .DS_Store
 
-
-
 # Log file
 *.log
 
@@ -60,7 +58,6 @@ build/
 *.tar.gz
 *.rar
 
-
 #models
 src/main/resources/models/
 *.pt
@@ -77,3 +74,4 @@ src/main/resources/log4j2.xml
 hs_err_pid*
 replay_pid*
 
+docs/*

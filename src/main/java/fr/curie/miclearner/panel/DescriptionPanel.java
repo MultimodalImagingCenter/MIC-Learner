@@ -11,7 +11,9 @@ import java.awt.*;
 import java.awt.event.ActionListener;
 import java.io.IOException;
 import java.net.URISyntaxException;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Predicate;
 
 public class DescriptionPanel extends JPanel {
     private JPanel rootPanel;
@@ -27,9 +29,17 @@ public class DescriptionPanel extends JPanel {
     private StructureManager uiStructure;
     private final String selectText;
     private final String notAvailableText;
+    private final String downloadText;
+    private final String notInstalledText;
 
     private final String SELECT_KEY = "select.button";
     private final String NOT_AVAILABLE_KEY = "unavailable.text";
+    private final String DOWNLOAD_KEY = "download.button";
+    private final String NOT_INSTALLED_KEY = "download.notInstalled.text";
+
+    // examples of the model selection list (with their original names), and how to know if they are installed
+    private List<DisplayItem> exampleItems = new ArrayList<>();
+    private Predicate<String> isInstalled = id -> true;
 
 
     public DescriptionPanel(StructureManager uiStructure) {
@@ -37,6 +47,8 @@ public class DescriptionPanel extends JPanel {
         this.uiStructure = uiStructure;
         this.selectText = uiStructure.getString(SELECT_KEY, "Select");
         this.notAvailableText = uiStructure.getString(NOT_AVAILABLE_KEY, "Not Available");
+        this.downloadText = uiStructure.getString(DOWNLOAD_KEY, "Download");
+        this.notInstalledText = uiStructure.getString(NOT_INSTALLED_KEY, "not installed");
 
         initUI();
     }
@@ -77,6 +89,8 @@ public class DescriptionPanel extends JPanel {
 
         modelSelectionLabel = new JLabel();
         modelSelectionBox = new JComboBox<>();
+        // the button downloads the selected model if it is not installed
+        modelSelectionBox.addActionListener(e -> updateSelectButtonText());
         selectButton = new JButton(selectText);
 
         selectPanel.add(modelSelectionLabel, "cell 0 0, hidemode 3");
@@ -117,18 +131,20 @@ public class DescriptionPanel extends JPanel {
 
     /**
      * Updates the panel with new content and
-     * update the model selection list
-     * configures the select button.
+     * update the model selection list (models not installed are marked)
+     * configures the select button (it reads "Download" for a model not installed).
      *
      */
-    public void updateContentList(String title, String htmlContent, ActionListener selectAction, List<DisplayItem> exampleItemsList) {
+    public void updateContentList(String title, String htmlContent, ActionListener selectAction,
+                                  List<DisplayItem> exampleItemsList, Predicate<String> isInstalled) {
         titleLabel.setText(title);
         titleLabel.setFont(UiScale.font(Font.SANS_SERIF, Font.BOLD, 18));
         descriptionArea.setText(htmlContent);
         descriptionArea.setCaretPosition(0); // Scroll to the top
 
         // make model selection visible
-        modelSelectionBox.setModel(new DefaultComboBoxModel<>(exampleItemsList.toArray(new DisplayItem[0])));
+        this.exampleItems = new ArrayList<>(exampleItemsList);
+        this.isInstalled = isInstalled;
         modelSelectionLabel.setText(uiStructure.getString("buttonListPage.askModel.text", "Choose a model"));
         modelSelectionBox.setVisible(true);
         modelSelectionLabel.setVisible(true);
@@ -139,8 +155,34 @@ public class DescriptionPanel extends JPanel {
         }
 
         selectButton.addActionListener(selectAction);
-        selectButton.setText(selectText);
         selectButton.setEnabled(true);
+        // new list: select its first model
+        modelSelectionBox.setModel(new DefaultComboBoxModel<>());
+        refreshInstallStatus();
+    }
+
+    /**
+     * Updates the "not installed" marks of the model selection list, and the select button text,
+     * e.g. after a model was downloaded. The selected model is kept.
+     */
+    public void refreshInstallStatus() {
+        int selectedIndex = Math.max(modelSelectionBox.getSelectedIndex(), 0);
+
+        DefaultComboBoxModel<DisplayItem> comboModel = new DefaultComboBoxModel<>();
+        for (DisplayItem item : exampleItems) {
+            String name = isInstalled.test(item.getId()) ? item.getName() : item.getName() + " (" + notInstalledText + ")";
+            comboModel.addElement(new DisplayItem(item.getId(), name));
+        }
+        modelSelectionBox.setModel(comboModel);
+        if (selectedIndex < comboModel.getSize()) modelSelectionBox.setSelectedIndex(selectedIndex);
+        updateSelectButtonText();
+    }
+
+    private void updateSelectButtonText() {
+        // only for the model selection list
+        if (!modelSelectionBox.isVisible()) return;
+        String selectedId = getSelectedExampleId();
+        selectButton.setText(selectedId == null || isInstalled.test(selectedId) ? selectText : downloadText);
     }
 
     /**
