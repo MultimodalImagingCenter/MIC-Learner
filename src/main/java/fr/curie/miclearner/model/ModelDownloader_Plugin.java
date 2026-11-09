@@ -9,21 +9,11 @@ public class ModelDownloader_Plugin implements PlugIn {
     public void run(String arg) {
         try {
 
-            ModelRegistry registry = new ModelRegistry();
-
-            String modelListUrl = "https://zenodo.org/records/20138094/files/models.json?download=1";
-            registry.loadDefinitions(modelListUrl);
-            if (registry.getAvailableModels().isEmpty()) {
+            ModelManager manager = ModelCatalog.getInstance().getManager();
+            if (manager == null) {
                 IJ.error("The models list could not be downloaded");
                 return;
             }
-
-            String IJDir = IJ.getDirectory("imagej");
-            FileSystemManager fs = new FileSystemManager(IJDir);
-            ModelDownloader downloader = new ModelDownloader();
-
-
-            ModelManager manager = new ModelManager(registry, fs, downloader);
 
 
             DownloadDialog dialog = new DownloadDialog(manager);

@@ -4,18 +4,21 @@ import fr.curie.miclearner.panel.*;
 import fr.curie.miclearner.structure.NavigationStep;
 import fr.curie.miclearner.structure.StructureManager;
 import ij.IJ;
-import ij.plugin.frame.PlugInFrame;
 
 import javax.swing.*;
 import javax.swing.border.LineBorder;
 import java.awt.*;
+import java.awt.event.ActionListener;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.io.File;
 import java.util.ResourceBundle;
 import java.util.Stack;
 
-public class MainApplication_Frame extends PlugInFrame {
+/**
+ * Main window of the plugin. It is opened by {@link MicLearner_Plugin}, which is the ImageJ entry point.
+ */
+public class MainApplication_Frame extends JFrame {
     private JPanel rootPanel;
     private JPanel headerPanel;
     private JLabel iconLabel;
@@ -23,7 +26,7 @@ public class MainApplication_Frame extends PlugInFrame {
     private JPanel contentAreaPanel;
     private JPanel progressPanel;
 
-    private MenuBar mainMenuBar;
+    private JMenuBar mainMenuBar;
 
     // retrieve structure of the app (models and tasks lists...)
     public StructureManager structure = StructureManager.getInstance();
@@ -53,6 +56,7 @@ public class MainApplication_Frame extends PlugInFrame {
 
     public MainApplication_Frame() {
         super("MIC learning Plug-in");
+        this.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
 
         // UI initialization
         initUI();
@@ -64,13 +68,16 @@ public class MainApplication_Frame extends PlugInFrame {
 
         // Create and set the menu bar
         createMainMenuBar();
-        this.setMenuBar(mainMenuBar);
+        this.setJMenuBar(mainMenuBar);
 
         // Set up the content area
         setupContentArea();
 
         this.pack();
-        this.setSize(new Dimension(900, 680));
+        // scale the window size, but keep it within the screen
+        Rectangle screen = GraphicsEnvironment.getLocalGraphicsEnvironment().getMaximumWindowBounds();
+        this.setSize(new Dimension(Math.min(UiScale.scaled(900), screen.width),
+                Math.min(UiScale.scaled(680), screen.height)));
         this.setLocationRelativeTo(null);
         this.setVisible(true);
     }
@@ -87,7 +94,7 @@ public class MainApplication_Frame extends PlugInFrame {
 
         iconLabel = new JLabel("");
         titleLabel = new JLabel(bundle.getString("app.title"));
-        titleLabel.setFont(new Font(titleLabel.getFont().getName(), Font.ITALIC, 16));
+        titleLabel.setFont(UiScale.font(titleLabel.getFont().getName(), Font.ITALIC, 16));
 
         gbc.gridx = 0; gbc.gridy = 0;
         headerPanel.add(iconLabel, gbc);
@@ -102,7 +109,7 @@ public class MainApplication_Frame extends PlugInFrame {
 
         // 4. Setup progressPanel
         progressPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 5, 5));
-        progressPanel.setPreferredSize(new Dimension(10, 40));
+        progressPanel.setPreferredSize(new Dimension(10, UiScale.scaled(40)));
 
         // Assemble
         rootPanel.add(headerPanel, BorderLayout.NORTH);
@@ -113,46 +120,45 @@ public class MainApplication_Frame extends PlugInFrame {
     }
 
     private void createMainMenuBar() {
-        mainMenuBar = new MenuBar();
+        mainMenuBar = new JMenuBar();
 
         // --- File menu ---
-        Menu fileMenu = new Menu("File");
-        MenuItem closeItem = new MenuItem("Close Plugin Window");
-        closeItem.addActionListener(e -> this.close());
+        JMenu fileMenu = new JMenu("File");
+        JMenuItem closeItem = new JMenuItem("Close Plugin Window");
+        closeItem.addActionListener(e -> this.dispose());
         fileMenu.add(closeItem);
         mainMenuBar.add(fileMenu);
 
         // --- Settings Menu ---
-        Menu settingsMenu = new Menu("Settings");
-        Menu languageMenu = new Menu("Language");
+        JMenu settingsMenu = new JMenu("Settings");
+        JMenu languageMenu = new JMenu("Language");
 
         // Get current preference to check the right box
         String currentPref = StructureManager.getInstance().getLanguagePreference();
 
-        // Create items
-        CheckboxMenuItem itemAuto = new CheckboxMenuItem("Auto (System Default)");
-        CheckboxMenuItem itemEn = new CheckboxMenuItem("English");
-        CheckboxMenuItem itemFr = new CheckboxMenuItem("Français");
+        // Create items (the button group keeps only one of them selected)
+        JRadioButtonMenuItem itemAuto = new JRadioButtonMenuItem("Auto (System Default)");
+        JRadioButtonMenuItem itemEn = new JRadioButtonMenuItem("English");
+        JRadioButtonMenuItem itemFr = new JRadioButtonMenuItem("Français");
+        ButtonGroup languageGroup = new ButtonGroup();
+        languageGroup.add(itemAuto);
+        languageGroup.add(itemEn);
+        languageGroup.add(itemFr);
 
         // set state based on stored preference
-        itemAuto.setState("auto".equals(currentPref));
-        itemEn.setState("content/en".equals(currentPref));
-        itemFr.setState("fr".equals(currentPref));
+        itemAuto.setSelected("auto".equals(currentPref));
+        itemEn.setSelected("content/en".equals(currentPref));
+        itemFr.setSelected("fr".equals(currentPref));
 
         // define the action listener
         // (specific listener to handle the "Restart" message)
-        java.awt.event.ItemListener languageChangeListener = e -> {
+        ActionListener languageChangeListener = e -> {
             Object source = e.getSource();
             String newLang = "auto";
 
             // determine which language was clicked
             if (source == itemEn) newLang = "content/en";
             else if (source == itemFr) newLang = "fr";
-
-            // update Checkboxes UI
-            itemAuto.setState("auto".equals(newLang));
-            itemEn.setState("content/en".equals(newLang));
-            itemFr.setState("fr".equals(newLang));
 
             // get the currently active language preference
             String currentLang = StructureManager.getInstance().getLanguagePreference();
@@ -166,15 +172,12 @@ public class MainApplication_Frame extends PlugInFrame {
                 IJ.showMessage("Language Changed",
                         "Please close and reopen the plugin window to apply the language change.");
             }
-            // save to ImageJ Prefs
-            StructureManager.getInstance().setLanguagePreference(newLang);
-
         };
 
         // Add listeners
-        itemAuto.addItemListener(languageChangeListener);
-        itemEn.addItemListener(languageChangeListener);
-        itemFr.addItemListener(languageChangeListener);
+        itemAuto.addActionListener(languageChangeListener);
+        itemEn.addActionListener(languageChangeListener);
+        itemFr.addActionListener(languageChangeListener);
 
         // Add items to sub-menu
         languageMenu.add(itemAuto);
@@ -182,14 +185,48 @@ public class MainApplication_Frame extends PlugInFrame {
         languageMenu.add(itemFr);
 
         settingsMenu.add(languageMenu);
+        settingsMenu.add(createZoomMenu());
         mainMenuBar.add(settingsMenu);
 
         // --- help menu ---
-        Menu helpMenu = new Menu("Help");
-        MenuItem aboutItem = new MenuItem("About");
+        JMenu helpMenu = new JMenu("Help");
+        JMenuItem aboutItem = new JMenuItem("About");
         aboutItem.addActionListener(e -> IJ.showMessage("About Mic Learning", "Version 1.0\n"));
         helpMenu.add(aboutItem);
         mainMenuBar.add(helpMenu);
+    }
+
+    private JMenu createZoomMenu() {
+        JMenu zoomMenu = new JMenu("Zoom");
+        ButtonGroup zoomGroup = new ButtonGroup();
+        int currentPercent = (int) Math.round(UiScale.get() * 100);
+
+        for (int percent : new int[]{50, 75, 100, 125, 150, 200, 300}) {
+            JRadioButtonMenuItem item = new JRadioButtonMenuItem(percent + " %");
+            item.setSelected(percent == currentPercent);
+            item.addActionListener(e -> applyZoom(percent / 100.0));
+            zoomGroup.add(item);
+            zoomMenu.add(item);
+        }
+
+        // custom value, in the allowed range
+        zoomMenu.addSeparator();
+        JMenuItem otherItem = new JMenuItem("Other...");
+        otherItem.addActionListener(e -> {
+            double percent = IJ.getNumber("Zoom level (" + Math.round(UiScale.MIN_UI_SCALE * 100) + " to "
+                    + Math.round(UiScale.MAX_UI_SCALE * 100) + " %):", currentPercent);
+            if (percent != IJ.CANCELED) applyZoom(percent / 100.0);
+        });
+        zoomMenu.add(otherItem);
+
+        return zoomMenu;
+    }
+
+    /** Saves the new scale in the ImageJ preferences and reopens the window to apply it. */
+    private void applyZoom(double scale) {
+        if (scale == UiScale.get()) return;
+        UiScale.set(scale);
+        MicLearner_Plugin.reopen();
     }
 
     private void setupContentArea() {
@@ -224,6 +261,8 @@ public class MainApplication_Frame extends PlugInFrame {
      */
     public void showView(String panelName) {
         if (contentAreaPanel != null && contentAreaPanel.getLayout() instanceof CardLayout) {
+            // scale the components created since the last view was shown
+            UiScale.rescaleFonts(getRootPane());
             CardLayout cl = (CardLayout) (contentAreaPanel.getLayout());
             cl.show(contentAreaPanel, panelName);
 
@@ -263,7 +302,7 @@ public class MainApplication_Frame extends PlugInFrame {
             // Add a ">" separator, but not after the last item
             if (i < navigationHistory.size() - 1) {
                 JLabel separator = new JLabel(" > ");
-                separator.setFont(new Font("SansSerif", Font.BOLD, 12));
+                separator.setFont(UiScale.font("SansSerif", Font.BOLD, 12));
                 progressPanel.add(separator);
             }
         }
@@ -407,12 +446,7 @@ public class MainApplication_Frame extends PlugInFrame {
     public static void main(String[] args) {
         SwingUtilities.invokeLater(() -> {
             MainApplication_Frame frame = new MainApplication_Frame();
-            frame.addWindowListener(new java.awt.event.WindowAdapter() {
-                public void windowClosing(java.awt.event.WindowEvent windowEvent) {
-                    System.exit(0);
-                }
-            });
-            frame.setVisible(true);
+            frame.setDefaultCloseOperation(WindowConstants.EXIT_ON_CLOSE);
         });
     }
 }

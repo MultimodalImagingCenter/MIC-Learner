@@ -3,8 +3,11 @@ package fr.curie.miclearner.model;
 import ij.IJ;
 
 import java.io.IOException;
+import java.io.InterruptedIOException;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.ArrayList;
+import java.util.List;
 
 public class ModelManager {
     private final ModelRegistry registry;
@@ -28,6 +31,14 @@ public class ModelManager {
      * Checks if a model is fully installed and all its files are present.
      */
     public boolean isModelComplete(String modelId) {
+        return isModelComplete(modelId, true);
+    }
+
+    /**
+     * Checks if all the files of a model are present.
+     * @param verifyHashes also verify the SHA-256 of the files (slow for big files)
+     */
+    public boolean isModelComplete(String modelId, boolean verifyHashes) {
         ModelDefinition def = registry.getModel(modelId);
         if (def == null) return false;
 
@@ -38,7 +49,8 @@ public class ModelManager {
                     if (fileAbsentOrCorrupted(relativeDestPath, null)) return false;
                 }
             } else {
-                if (fileAbsentOrCorrupted(entry.getDestinationPath(), entry.getSha256())) return false;
+                String expectedHash = verifyHashes ? entry.getSha256() : null;
+                if (fileAbsentOrCorrupted(entry.getDestinationPath(), expectedHash)) return false;
             }
         }
         return true;
@@ -60,23 +72,42 @@ public class ModelManager {
     }
 
     public void installModel(String modelId) throws IOException {
+        installModel(modelId, DownloadListener.NONE);
+    }
+
+    /**
+     * Downloads all the files of a model, reporting the progress to {@code listener}.
+     * @return the names of the files that could not be downloaded (empty if all succeeded)
+     * @throws InterruptedIOException if the downloading thread was interrupted (download cancelled)
+     */
+    public List<String> installModel(String modelId, DownloadListener listener) throws IOException {
         ModelDefinition def = registry.getModel(modelId);
         if (def == null) {
             throw new IllegalArgumentException("Unknown model ID: " + modelId);
         }
 
-        for (FileEntry entry : def.getFiles()) {
+        List<String> failedFiles = new ArrayList<>();
+        List<FileEntry> entries = def.getFiles();
+        for (int i = 0; i < entries.size(); i++) {
+            FileEntry entry = entries.get(i);
+            String fileName = String.valueOf(Paths.get(entry.getDestinationPath()).getFileName());
+            listener.fileStarted(fileName, i, entries.size());
             try {
 
                 Path target = fsManager.resolveDestination(entry.getDestinationPath());
                 fsManager.ensureParentDirectoriesExist(target);
-                downloader.processEntry(entry, baseModelsDir);
-                ij.IJ.log("      " + Paths.get(entry.getDestinationPath()).getFileName() + " successfully downloaded");
+                downloader.processEntry(entry, baseModelsDir, listener);
+                ij.IJ.log("      " + fileName + " successfully downloaded");
 
+            } catch (InterruptedIOException e) {
+                ij.IJ.log("      Download of " + modelId + " cancelled");
+                throw e;
             } catch (IOException | RuntimeException e) {
 
-                ij.IJ.log("      Failed to process " + Paths.get(entry.getDestinationPath()).getFileName() + ": " + e.getMessage());
+                ij.IJ.log("      Failed to process " + fileName + ": " + e.getMessage());
+                failedFiles.add(fileName);
             }
         }
+        return failedFiles;
     }
 }

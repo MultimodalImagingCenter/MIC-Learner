@@ -1,6 +1,7 @@
 package fr.curie.miclearner.panel;
 
 import fr.curie.miclearner.MainApplication_Frame;
+import fr.curie.miclearner.UiScale;
 import net.miginfocom.swing.MigLayout;
 
 import javax.swing.*;
@@ -35,10 +36,10 @@ public class HomePanel extends JPanel {
         // Components
         // Title and subtitle
         titleLabel = new JLabel(bundle.getString("app.title"));
-        titleLabel.setFont(new Font("Arial", Font.BOLD, 20));
+        titleLabel.setFont(UiScale.font("Arial", Font.BOLD, 20));
 
         askChoiceLabel = new JLabel(bundle.getString("homePage.askChoice.text"));
-        askChoiceLabel.setFont(new Font("Serif", Font.ITALIC, 17));
+        askChoiceLabel.setFont(UiScale.font("Serif", Font.ITALIC, 17));
         askChoiceLabel.setForeground(new Color(0x160330));
 
         // Buttons
@@ -47,20 +48,22 @@ public class HomePanel extends JPanel {
 
         // Descriptions
         taskDescriptionLabel = new JLabel("<html><center>" + bundle.getString("homePage.taskButtonDescription.text") + "</center></html>");
-        taskDescriptionLabel.setFont(new Font("Serif", Font.ITALIC, 14));
+        taskDescriptionLabel.setFont(UiScale.font("Serif", Font.ITALIC, 14));
 
         modelDescriptionLabel = new JLabel("<html><center>" + bundle.getString("homePage.modelButtonDescription.text") + "</center></html>");
-        modelDescriptionLabel.setFont(new Font("Serif", Font.ITALIC, 14));
+        modelDescriptionLabel.setFont(UiScale.font("Serif", Font.ITALIC, 14));
 
         // Add to layout
         rootPanel.add(titleLabel, "span 2, wrap, center, gapafter 20");
         rootPanel.add(askChoiceLabel, "span 2, wrap, center, gapy 40");
 
-        rootPanel.add(taskButton, "w 250!, h 40!");
-        rootPanel.add(modelButton, "w 250!, h 40!, wrap");
+        String buttonSize = "w " + UiScale.scaled(250) + "!, h " + UiScale.scaled(40) + "!";
+        rootPanel.add(taskButton, buttonSize);
+        rootPanel.add(modelButton, buttonSize + ", wrap");
 
-        rootPanel.add(taskDescriptionLabel, "w 300!, align center");
-        rootPanel.add(modelDescriptionLabel, "w 300!, align center");
+        String descriptionWidth = "w " + UiScale.scaled(300) + "!";
+        rootPanel.add(taskDescriptionLabel, descriptionWidth + ", align center");
+        rootPanel.add(modelDescriptionLabel, descriptionWidth + ", align center");
 
         add(rootPanel, BorderLayout.CENTER);
     }

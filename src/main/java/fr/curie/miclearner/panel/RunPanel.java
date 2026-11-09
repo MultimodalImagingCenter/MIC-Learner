@@ -1,6 +1,7 @@
 package fr.curie.miclearner.panel;
 
 import fr.curie.miclearner.MainApplication_Frame;
+import fr.curie.miclearner.UiScale;
 import fr.curie.miclearner.structure.ContentLoader;
 import fr.curie.miclearner.structure.StructureManager;
 import fr.curie.miclearner.structure.UseCaseConfig;
@@ -58,12 +59,14 @@ public class RunPanel extends JPanel{
         this.setLayout(new MigLayout("insets 10, fill, wrap 1"));
 
         titleLabel = new JLabel();
-        titleLabel.setFont(new Font("SansSerif", Font.BOLD, 16));
+        titleLabel.setFont(UiScale.font("SansSerif", Font.BOLD, 16));
         this.add(titleLabel, "align center, gapbottom 10");
 
         descriptionArea = new JEditorPane();
         descriptionArea.setContentType("text/html");
         descriptionArea.setEditable(false);
+        // render the HTML with the component font -> so it follows the UI scale
+        descriptionArea.putClientProperty(JEditorPane.HONOR_DISPLAY_PROPERTIES, Boolean.TRUE);
         scrollPane = new JScrollPane(descriptionArea);
         this.add(scrollPane, "grow, pushy");
 
@@ -79,14 +82,15 @@ public class RunPanel extends JPanel{
         runButton = new JButton(uiStructure.getString("processPage.run.button"));
 
         // left column
-        runButtonsPanel.add(exampleImageButton, "cell 0 0, w 200!");
+        String imageButtonWidth = "w " + UiScale.scaled(200) + "!";
+        runButtonsPanel.add(exampleImageButton, "cell 0 0, " + imageButtonWidth);
         runButtonsPanel.add(new JLabel(uiStructure.getString("or.text")), "cell 0 1, align center");
-        runButtonsPanel.add(userImageButton, "cell 0 2, w 200!");
+        runButtonsPanel.add(userImageButton, "cell 0 2, " + imageButtonWidth);
 
         // right column
         runButtonsPanel.add(defaultParamRButton, "cell 2 0");
         runButtonsPanel.add(userParamRButton, "cell 2 1");
-        runButtonsPanel.add(runButton, "cell 2 2, w 150!");
+        runButtonsPanel.add(runButton, "cell 2 2, w " + UiScale.scaled(150) + "!");
 
         this.add(runButtonsPanel, "growx, align center");
     }
