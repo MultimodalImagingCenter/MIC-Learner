@@ -52,4 +52,38 @@ public class ModelRegistry {
     public ModelDefinition getModel(String modelId) {
         return  availableModels.get(modelId);
     }
+
+    /**
+     * Finds the model that installs an example: the model with the same id, otherwise the model
+     * whose files include the example's {@code <exampleId>/usecase.properties}
+     * (several examples can share one model, e.g. the YOLO detection / semantic / instance examples).
+     * @return the model, or null if no model installs this example
+     */
+    public ModelDefinition findModelForExample(String exampleId) {
+        ModelDefinition model = availableModels.get(exampleId);
+        if (model != null) return model;
+
+        String useCasePath = exampleId + "/usecase.properties";
+        for (ModelDefinition def : availableModels.values()) {
+            if (def.getFiles() == null) continue;
+            for (FileEntry entry : def.getFiles()) {
+                if (FileEntry.ACTION_EXTRACT.equals(entry.getAction())) {
+                    for (String path : entry.getExtractMap().values()) {
+                        if (isSamePath(path, useCasePath)) return def;
+                    }
+                } else if (isSamePath(entry.getDestinationPath(), useCasePath)) {
+                    return def;
+                }
+            }
+        }
+        return null;
+    }
+
+    private static boolean isSamePath(String path, String expected) {
+        if (path == null) return false;
+        String normalized = path.replace('\\', '/');
+        while (normalized.startsWith("./")) normalized = normalized.substring(2);
+        if (normalized.startsWith("/")) normalized = normalized.substring(1);
+        return normalized.equals(expected);
+    }
 }

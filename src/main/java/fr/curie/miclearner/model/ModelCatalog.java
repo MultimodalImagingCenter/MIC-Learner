@@ -13,7 +13,7 @@ import java.util.Properties;
  */
 public class ModelCatalog {
 
-    public static final String MODELS_LIST_URL = "https://zenodo.org/records/20138094/files/models.json?download=1";
+    public static final String MODELS_LIST_URL = "https://zenodo.org/records/24832855/files/models.json?download=1";
 
     private static final ModelCatalog INSTANCE = new ModelCatalog();
 
@@ -53,9 +53,9 @@ public class ModelCatalog {
         synchronized (this) {
             loadedManager = manager;
         }
-        if (loadedManager != null && loadedManager.getRegistry().getModel(exampleId) != null
-                && !loadedManager.isModelComplete(exampleId, false)) {
-            return false;
+        if (loadedManager != null) {
+            ModelDefinition model = loadedManager.getRegistry().findModelForExample(exampleId);
+            if (model != null && !loadedManager.isModelComplete(model.getId(), false)) return false;
         }
 
 

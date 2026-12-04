@@ -53,7 +53,7 @@ To save you from manual configuration, MIC-Learner includes a dedicated download
 
 > [!NOTE] Included Models & Data
 > The plugin provides easy access to:
-> - **Custom Models:** Pre-trained models developed by our team. Hosted on [Zenodo](https://zenodo.org/records/20138094).
+> - **Custom Models:** Pre-trained models developed by our team. Hosted on [Zenodo](https://doi.org/10.5281/zenodo.20138093).
 > - **BioImage Model Zoo models** Including [Mitochondria Segmentation](https://zenodo.org/records/6406804) and [Nuclei Segmentation](https://zenodo.org/records/6647674).
 > - **Ultralytics YOLO11:** Both [Object Detection](https://mlrepo.djl.ai/model/cv/object_detection/ai/djl/pytorch/yolo11n/0.0.1/yolo11n.zip) and [Instance Segmentation](https://mlrepo.djl.ai/model/cv/instance_segmentation/ai/djl/pytorch/yolo11n-seg/0.0.1/yolo11n-seg.zip) versions. Hosted on DJL repository.
 > - **Meta SAM2 (Segment Anything):** 

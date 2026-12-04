@@ -10,10 +10,14 @@
 - main window is now a Swing `JFrame` instead of an AWT `PlugInFrame`
 - language menu uses radio buttons
 - the run page only opens for installed example models
+- **Download models** plug-in uses the same progress dialog as MicLearner: progress bar, cancel button and error messages
+- **Download models** plug-in opens faster: the "(Installed)" check no longer verifies the checksums 
+- new version of the Zenodo record ([24832855](https://zenodo.org/records/24832855))
 
 ### Fixed
 - language preference was saved twice when changing language
 - an interrupted model download no longer leaves a partial file
+- examples sharing a model (YOLO detection, semantic and instance segmentation) could not be downloaded from MicLearner: the model to download is now the one whose files include the example's `usecase.properties`
 
 ## [1.1.0] - 2026-05-15
 ### Added

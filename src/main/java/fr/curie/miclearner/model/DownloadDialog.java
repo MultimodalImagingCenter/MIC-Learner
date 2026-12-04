@@ -1,14 +1,17 @@
 package fr.curie.miclearner.model;
 
+import fr.curie.miclearner.panel.ModelDownloadDialog;
+import fr.curie.miclearner.structure.StructureManager;
 import ij.IJ;
-import ij.Prefs;
 import ij.gui.GenericDialog;
 import javax.swing.*;
-import java.awt.event.ActionListener;
 import java.io.IOException;
+import java.lang.reflect.InvocationTargetException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Supplier;
 
 public class DownloadDialog {
 
@@ -30,7 +33,8 @@ public class DownloadDialog {
         for (int i = 0; i < modelIds.length; i++) {
             ModelDefinition def = models.get(modelIds[i]);
 
-            boolean isComplete = modelManager.isModelComplete(modelIds[i]);
+            // files presence only: verifying the checksums of big files would delay the dialog
+            boolean isComplete = modelManager.isModelComplete(modelIds[i], false);
 
             String label = def.getDisplayName();
             if (isComplete) {
@@ -74,23 +78,43 @@ public class DownloadDialog {
         }
     }
 
+    /**
+     * Downloads the models one after the other, each in the progress dialog used by MicLearner
+     * (progress bar, cancel button, error messages). Cancelling a download stops the remaining ones.
+     */
     private void executeDownloadTask(List<String> modelIds) {
-        IJ.log("Downloading models...");
-        new Thread(() -> {
-            for (String id : modelIds) {
-                IJ.log("   Downloading model: " + id);
-                try {
-                    modelManager.installModel(id);
-                } catch (IOException e) {
-                    throw new RuntimeException(e);
-                }
-                if (modelManager.isModelComplete(id)) {
-                    ij.IJ.log("   Model " + id + " installed successfully.");
-                } else {
-                    ij.IJ.log("   Model " + id + " is incomplete. Check logs for specific file errors.");
-                }
+        StructureManager uiStructure = StructureManager.getInstance();
+        List<String> installed = new ArrayList<>();
+        List<String> failed = new ArrayList<>();
+
+        for (String id : modelIds) {
+            String modelName = modelManager.getRegistry().getModel(id).getDisplayName();
+            ModelDownloadDialog.Result result = onEventThread(
+                    () -> ModelDownloadDialog.downloadModel(null, id, modelName, uiStructure));
+            if (result == ModelDownloadDialog.Result.CANCELLED) {
+                IJ.log("Download cancelled");
+                return;
             }
-            ij.IJ.showMessage("Download Process Complete");
-        }).start();
+            (result == ModelDownloadDialog.Result.SUCCESS ? installed : failed).add(modelName);
+        }
+
+        // errors were already shown by the progress dialog
+        if (failed.isEmpty()) {
+            IJ.showMessage("Download Models", "Models installed: " + String.join(", ", installed));
+        }
+    }
+
+    /** Runs {@code task} on the Swing event thread and waits for its result (the plugin runs on its own thread) */
+    private static <T> T onEventThread(Supplier<T> task) {
+        if (SwingUtilities.isEventDispatchThread()) return task.get();
+        AtomicReference<T> result = new AtomicReference<>();
+        try {
+            SwingUtilities.invokeAndWait(() -> result.set(task.get()));
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        } catch (InvocationTargetException e) {
+            throw new RuntimeException(e.getCause());
+        }
+        return result.get();
     }
 }

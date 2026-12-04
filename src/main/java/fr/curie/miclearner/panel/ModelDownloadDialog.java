@@ -3,6 +3,7 @@ package fr.curie.miclearner.panel;
 import fr.curie.miclearner.UiScale;
 import fr.curie.miclearner.model.DownloadListener;
 import fr.curie.miclearner.model.ModelCatalog;
+import fr.curie.miclearner.model.ModelDefinition;
 import fr.curie.miclearner.model.ModelManager;
 import fr.curie.miclearner.structure.StructureManager;
 import ij.IJ;
@@ -17,10 +18,14 @@ import java.util.List;
 import java.util.concurrent.CancellationException;
 
 /**
- * Modal dialog downloading an example model, with a progress bar and a cancel button.
+ * Modal dialog downloading a model, with a progress bar and a cancel button.
+ * Used by MicLearner (to download an example model) and by the "Download models" plugin.
  * Error messages are shown to the user by the dialog itself.
  */
 public class ModelDownloadDialog extends JDialog {
+
+    /** Result of a download, as seen by the caller */
+    public enum Result { SUCCESS, FAILED, CANCELLED }
 
     private enum Status { SUCCESS, FAILED, CORRUPTED, NO_MODELS_LIST, NOT_LISTED }
 
@@ -35,34 +40,53 @@ public class ModelDownloadDialog extends JDialog {
         }
     }
 
-    private final String exampleId;
+    /** id of the example, or of the model in the models list if {@code isExample} is false */
+    private final String id;
+    private final boolean isExample;
     private final String modelName;
     private final StructureManager uiStructure;
 
     private final JLabel fileLabel = new JLabel(" ");
     private final JProgressBar progressBar = new JProgressBar(0, 1000);
     private SwingWorker<Outcome, Void> worker;
-    private boolean success = false;
+    private Result result = Result.CANCELLED;
 
-    private ModelDownloadDialog(Window owner, String exampleId, String modelName, StructureManager uiStructure) {
+    private ModelDownloadDialog(Window owner, String id, boolean isExample, String modelName, StructureManager uiStructure) {
         super(owner, uiStructure.getString("download.progress.title", "Downloading model"), ModalityType.APPLICATION_MODAL);
-        this.exampleId = exampleId;
+        this.id = id;
+        this.isExample = isExample;
         this.modelName = modelName;
         this.uiStructure = uiStructure;
         initUI();
     }
 
     /**
-     * Downloads the example model {@code exampleId}, showing the progress in a modal dialog.
+     * Downloads the model that installs the example {@code exampleId}, showing the progress in a modal dialog.
      * Must be called from the Swing event thread; returns when the download is finished or cancelled.
      * @param modelName name of the model shown to the user
      * @return true if the model was downloaded and its files are valid
      */
     public static boolean download(Component parent, String exampleId, String modelName, StructureManager uiStructure) {
-        ModelDownloadDialog dialog = new ModelDownloadDialog(SwingUtilities.getWindowAncestor(parent), exampleId, modelName, uiStructure);
+        return show(parent, exampleId, true, modelName, uiStructure) == Result.SUCCESS;
+    }
+
+    /**
+     * Downloads the model {@code modelId} of the models list, showing the progress in a modal dialog.
+     * Must be called from the Swing event thread; returns when the download is finished or cancelled.
+     * @param parent component the dialog is centered on, or null
+     * @param modelName name of the model shown to the user
+     */
+    public static Result downloadModel(Component parent, String modelId, String modelName, StructureManager uiStructure) {
+        return show(parent, modelId, false, modelName, uiStructure);
+    }
+
+    private static Result show(Component parent, String id, boolean isExample, String modelName, StructureManager uiStructure) {
+        Window owner = parent == null ? null
+                : parent instanceof Window ? (Window) parent : SwingUtilities.getWindowAncestor(parent);
+        ModelDownloadDialog dialog = new ModelDownloadDialog(owner, id, isExample, modelName, uiStructure);
         dialog.startDownload();
         dialog.setVisible(true); // blocks until the dialog is closed
-        return dialog.success;
+        return dialog.result;
     }
 
     private void initUI() {
@@ -106,20 +130,24 @@ public class ModelDownloadDialog extends JDialog {
             protected Outcome doInBackground() throws Exception {
                 ModelManager manager = ModelCatalog.getInstance().getManager();
                 if (manager == null) return new Outcome(Status.NO_MODELS_LIST, Collections.emptyList());
-                if (manager.getRegistry().getModel(exampleId) == null) {
+                // an example may be installed by a model shared with other examples
+                ModelDefinition model = isExample ? manager.getRegistry().findModelForExample(id)
+                        : manager.getRegistry().getModel(id);
+                if (model == null) {
                     return new Outcome(Status.NOT_LISTED, Collections.emptyList());
                 }
+                String modelId = model.getId();
 
-                IJ.log("Downloading model: " + exampleId);
-                List<String> failedFiles = manager.installModel(exampleId, new ProgressListener());
+                IJ.log("Downloading model: " + modelId + (modelId.equals(id) ? "" : " (for example " + id + ")"));
+                List<String> failedFiles = manager.installModel(modelId, new ProgressListener());
                 if (!failedFiles.isEmpty()) return new Outcome(Status.FAILED, failedFiles);
                 // verify the checksums of the downloaded files
                 SwingUtilities.invokeLater(() -> {
                     progressBar.setIndeterminate(true);
                     fileLabel.setText(uiStructure.getString("download.progress.check.text", "Checking the files..."));
                 });
-                if (!manager.isModelComplete(exampleId)) return new Outcome(Status.CORRUPTED, Collections.emptyList());
-                IJ.log("Model " + exampleId + " installed successfully.");
+                if (!manager.isModelComplete(modelId)) return new Outcome(Status.CORRUPTED, Collections.emptyList());
+                IJ.log("Model " + modelId + " installed successfully.");
                 return new Outcome(Status.SUCCESS, Collections.emptyList());
             }
 
@@ -133,11 +161,11 @@ public class ModelDownloadDialog extends JDialog {
                 } catch (CancellationException e) {
                     return;
                 } catch (Exception e) {
-                    IJ.log("Download of " + exampleId + " failed: " + e.getCause());
+                    IJ.log("Download of " + id + " failed: " + e.getCause());
                     outcome = new Outcome(Status.FAILED, Collections.emptyList());
                 }
-                success = outcome.status == Status.SUCCESS;
-                if (!success) showError(outcome);
+                result = outcome.status == Status.SUCCESS ? Result.SUCCESS : Result.FAILED;
+                if (result != Result.SUCCESS) showError(outcome);
             }
         };
         worker.execute();

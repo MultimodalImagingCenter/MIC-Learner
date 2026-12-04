@@ -191,7 +191,7 @@ public class MainApplication_Frame extends JFrame {
         // --- help menu ---
         JMenu helpMenu = new JMenu("Help");
         JMenuItem aboutItem = new JMenuItem("About");
-        aboutItem.addActionListener(e -> IJ.showMessage("About Mic Learning", "Version 1.0\n"));
+        aboutItem.addActionListener(e -> IJ.showMessage("About Mic Learning", "Version 1.2\n"));
         helpMenu.add(aboutItem);
         mainMenuBar.add(helpMenu);
     }
